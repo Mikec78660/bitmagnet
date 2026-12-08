@@ -1,0 +1,60 @@
+.settings-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.description {
+  margin-bottom: 16px;
+}
+
+.settings-section {
+  margin-bottom: 16px;
+
+  h3 {
+    margin: 0 0 8px 0;
+    font-weight: normal;
+  }
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.category-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.help {
+  opacity: 0.7;
+  font-size: 0.9em;
+
+  &.warning {
+    color: var(--mat-app-error-color, red);
+    opacity: 1;
+  }
+}
+
+.save-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.button-spinner {
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.saved-confirmation {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

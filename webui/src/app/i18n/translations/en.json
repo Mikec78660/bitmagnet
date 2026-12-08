@@ -230,8 +230,23 @@
     "home": "Home",
     "jobs": "Jobs",
     "queues": "Queues",
+    "settings": "Settings",
     "torrents": "Torrents",
     "visualize": "Visualize"
+  },
+  "settings": {
+    "title": "Collection settings",
+    "subtitle": "Choose which categories of torrents are collected",
+    "description": "Torrents that are discovered in a category which is not selected here are deleted automatically and the torrent's info hash is blocked so that it won't be collected again.",
+    "collect_all": "Collect all categories",
+    "collect_all_help": "When selected, every torrent is collected regardless of category. Uncheck this option to choose specific categories.",
+    "categories": "Categories to collect",
+    "unknown_help": "\"Unknown\" refers to torrents that could not be classified. If it is not selected, unclassified torrents will be deleted too.",
+    "none_selected_warning": "No categories selected — no torrents will be collected until you select at least one category or enable \"Collect all categories\".",
+    "existing_torrents": "Existing torrents",
+    "prune_hint": "Changing this setting does not retroactively delete anything. To remove torrents that were collected before the change, enqueue a reprocess batch for them from the dashboard queue admin — excluded torrents will be deleted as they are reclassified.",
+    "save": "Save",
+    "saved": "Settings saved."
   },
   "torrents": {
     "classification": "Classification",

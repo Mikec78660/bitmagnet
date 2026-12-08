@@ -257,6 +257,7 @@ export type MetricsBucketDuration =
 export type Mutation = {
   __typename?: 'Mutation';
   queue: QueueMutation;
+  settings: SettingsMutation;
   torrent: TorrentMutation;
 };
 
@@ -264,6 +265,7 @@ export type Query = {
   __typename?: 'Query';
   health: HealthQuery;
   queue: QueueQuery;
+  settings: SettingsQuery;
   torrent: TorrentQuery;
   torrentContent: TorrentContentQuery;
   version: Scalars['String']['output'];
@@ -445,6 +447,21 @@ export type Season = {
   __typename?: 'Season';
   episodes?: Maybe<Array<Scalars['Int']['output']>>;
   season: Scalars['Int']['output'];
+};
+
+export type SettingsMutation = {
+  __typename?: 'SettingsMutation';
+  setCollectContentTypes?: Maybe<Scalars['Void']['output']>;
+};
+
+
+export type SettingsMutationSetCollectContentTypesArgs = {
+  contentTypes: Array<Scalars['String']['input']>;
+};
+
+export type SettingsQuery = {
+  __typename?: 'SettingsQuery';
+  collectContentTypes: Array<Scalars['String']['output']>;
 };
 
 export type SuggestTagsQueryInput = {
@@ -892,6 +909,13 @@ export type QueuePurgeJobsMutationVariables = Exact<{
 
 export type QueuePurgeJobsMutation = { __typename?: 'Mutation', queue: { __typename?: 'QueueMutation', purgeJobs?: void | null } };
 
+export type SettingsSetCollectContentTypesMutationVariables = Exact<{
+  contentTypes: Array<Scalars['String']['input']> | Scalars['String']['input'];
+}>;
+
+
+export type SettingsSetCollectContentTypesMutation = { __typename?: 'Mutation', settings: { __typename?: 'SettingsMutation', setCollectContentTypes?: void | null } };
+
 export type TorrentDeleteMutationVariables = Exact<{
   infoHashes: Array<Scalars['Hash20']['input']> | Scalars['Hash20']['input'];
 }>;
@@ -948,6 +972,11 @@ export type QueueMetricsQueryVariables = Exact<{
 
 
 export type QueueMetricsQuery = { __typename?: 'Query', queue: { __typename?: 'QueueQuery', metrics: { __typename?: 'QueueMetricsQueryResult', buckets: Array<{ __typename?: 'QueueMetricsBucket', queue: string, status: QueueJobStatus, createdAtBucket: string, ranAtBucket?: string | null, count: number, latency?: string | null }> } } };
+
+export type SettingsCollectContentTypesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SettingsCollectContentTypesQuery = { __typename?: 'Query', settings: { __typename?: 'SettingsQuery', collectContentTypes: Array<string> } };
 
 export type TorrentContentSearchQueryVariables = Exact<{
   input: TorrentContentSearchQueryInput;
@@ -1252,6 +1281,24 @@ export const QueuePurgeJobsDocument = gql`
       super(apollo);
     }
   }
+export const SettingsSetCollectContentTypesDocument = gql`
+    mutation SettingsSetCollectContentTypes($contentTypes: [String!]!) {
+  settings {
+    setCollectContentTypes(contentTypes: $contentTypes)
+  }
+}
+    `;
+
+  @Injectable({
+    providedIn: 'root'
+  })
+  export class SettingsSetCollectContentTypesGQL extends Apollo.Mutation<SettingsSetCollectContentTypesMutation, SettingsSetCollectContentTypesMutationVariables> {
+    override document = SettingsSetCollectContentTypesDocument;
+    
+    constructor(apollo: Apollo.Apollo) {
+      super(apollo);
+    }
+  }
 export const TorrentDeleteDocument = gql`
     mutation TorrentDelete($infoHashes: [Hash20!]!) {
   torrent {
@@ -1416,6 +1463,24 @@ export const QueueMetricsDocument = gql`
   })
   export class QueueMetricsGQL extends Apollo.Query<QueueMetricsQuery, QueueMetricsQueryVariables> {
     override document = QueueMetricsDocument;
+    
+    constructor(apollo: Apollo.Apollo) {
+      super(apollo);
+    }
+  }
+export const SettingsCollectContentTypesDocument = gql`
+    query SettingsCollectContentTypes {
+  settings {
+    collectContentTypes
+  }
+}
+    `;
+
+  @Injectable({
+    providedIn: 'root'
+  })
+  export class SettingsCollectContentTypesGQL extends Apollo.Query<SettingsCollectContentTypesQuery, SettingsCollectContentTypesQueryVariables> {
+    override document = SettingsCollectContentTypesDocument;
     
     constructor(apollo: Apollo.Apollo) {
       super(apollo);

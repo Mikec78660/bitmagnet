@@ -1,0 +1,21 @@
+extend type Query {
+  settings: SettingsQuery!
+}
+
+extend type Mutation {
+  settings: SettingsMutation!
+}
+
+type SettingsQuery {
+  # The content types that will be collected. An empty list means that all
+  # content types will be collected.
+  collectContentTypes: [String!]!
+}
+
+type SettingsMutation {
+  # Set the content types that will be collected. An empty list means that all
+  # content types will be collected. Valid values are the content type names
+  # (movie, tv_show, music, ebook, comic, audiobook, game, software, xxx) plus
+  # "unknown" for unclassified torrents.
+  setCollectContentTypes(contentTypes: [String!]!): Void
+}

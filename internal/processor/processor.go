@@ -14,6 +14,7 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/database/search"
 	"github.com/bitmagnet-io/bitmagnet/internal/model"
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol"
+	"github.com/bitmagnet-io/bitmagnet/internal/settings"
 	"gorm.io/gen/field"
 	"gorm.io/gorm/clause"
 )
@@ -28,6 +29,7 @@ type processor struct {
 	runner          classifier.Runner
 	dao             *dao.Query
 	blockingManager blocking.Manager
+	settings        settings.Manager
 }
 
 type MissingHashesError struct {
@@ -140,6 +142,17 @@ func (c processor) Process(ctx context.Context, params MessageParams) error {
 			} else {
 				torrentContent := newTorrentContent(torrent, cl)
 
+				if c.settings != nil && !c.settings.AllowsContentType(torrentContent.ContentType) {
+					// The classified content type is not among the categories the user
+					// has chosen to collect. Delete the torrent (blocking the hash so
+					// that it won't be collected again):
+					for id := range thisDeleteIDs {
+						idsToDelete = append(idsToDelete, id)
+					}
+					infoHashesToDelete = append(infoHashesToDelete, torrent.InfoHash)
+					return
+				}
+
 				tcID := torrentContent.InferID()
 				for id := range thisDeleteIDs {
 					if id != tcID {
@@ -159,7 +172,7 @@ func (c processor) Process(ctx context.Context, params MessageParams) error {
 	wg.Wait()
 
 	if len(failedHashes) > 0 {
-		if len(tcs) == 0 {
+		if len(tcs) == 0 && len(infoHashesToDelete) == 0 && len(idsToDelete) == 0 {
 			return errors.Join(errs...)
 		}
 
@@ -180,7 +193,7 @@ func (c processor) Process(ctx context.Context, params MessageParams) error {
 		}
 	}
 
-	if len(tcs) == 0 {
+	if len(tcs) == 0 && len(idsToDelete) == 0 && len(infoHashesToDelete) == 0 {
 		return nil
 	}
 

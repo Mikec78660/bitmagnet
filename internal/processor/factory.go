@@ -6,6 +6,7 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/database/dao"
 	"github.com/bitmagnet-io/bitmagnet/internal/database/search"
 	"github.com/bitmagnet-io/bitmagnet/internal/lazy"
+	"github.com/bitmagnet-io/bitmagnet/internal/settings"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
@@ -17,6 +18,7 @@ type Params struct {
 	Workflow         lazy.Lazy[classifier.Runner]
 	Dao              lazy.Lazy[*dao.Query]
 	BlockingManager  lazy.Lazy[blocking.Manager]
+	SettingsManager  lazy.Lazy[settings.Manager]
 	Logger           *zap.SugaredLogger
 }
 
@@ -44,12 +46,17 @@ func New(p Params) Result {
 			if err != nil {
 				return nil, err
 			}
+			sm, err := p.SettingsManager.Get()
+			if err != nil {
+				return nil, err
+			}
 
 			return processor{
 				dao:             d,
 				search:          s,
 				blockingManager: bm,
 				runner:          w,
+				settings:        sm,
 				defaultWorkflow: p.ClassifierConfig.Workflow,
 			}, nil
 		}),

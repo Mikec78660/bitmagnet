@@ -29,6 +29,16 @@
           <mat-icon>dashboard</mat-icon>
           {{ t("routes.dashboard") }}
         </a>
+        <a
+          mat-button
+          routerLink="settings"
+          #linkSettings="routerLinkActive"
+          routerLinkActive
+          [class]="linkSettings.isActive ? 'active' : ''"
+        >
+          <mat-icon>settings</mat-icon>
+          {{ t("routes.settings") }}
+        </a>
       </nav>
     } @else {
       <h1>
@@ -45,6 +55,16 @@
         [matTooltip]="t('routes.dashboard')"
       >
         <mat-icon>dashboard</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        routerLink="settings"
+        #linkSettings="routerLinkActive"
+        routerLinkActive
+        [class]="linkSettings.isActive ? 'active' : ''"
+        [matTooltip]="t('routes.settings')"
+      >
+        <mat-icon>settings</mat-icon>
       </button>
     }
     <span class="spacer"></span>
