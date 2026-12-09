@@ -79,6 +79,12 @@ type LanguageFacetInput struct {
 type Mutation struct {
 }
 
+type OptimizeDatabaseResult struct {
+	SizeBefore      string  `json:"sizeBefore"`
+	SizeAfter       string  `json:"sizeAfter"`
+	DurationSeconds float64 `json:"durationSeconds"`
+}
+
 type Query struct {
 }
 

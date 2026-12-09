@@ -46,4 +46,17 @@ type SettingsMutation {
   # rule; every non-empty constraint of a rule must match. An empty list means
   # that everything is collected.
   setCollectRules(rules: [CollectRuleInput!]!): [CollectRule!]!
+  # Reclaim space from deleted torrents by running VACUUM FULL ANALYZE on the
+  # database. This rewrites tables and briefly blocks writes; it may take a
+  # while on large databases.
+  optimizeDatabase: OptimizeDatabaseResult!
+}
+
+type OptimizeDatabaseResult {
+  # Database size before the optimization.
+  sizeBefore: String!
+  # Database size after the optimization.
+  sizeAfter: String!
+  # Duration of the optimization in seconds.
+  durationSeconds: Float!
 }

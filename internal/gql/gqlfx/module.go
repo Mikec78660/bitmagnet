@@ -17,6 +17,7 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/queue/manager"
 	"github.com/bitmagnet-io/bitmagnet/internal/settings"
 	"github.com/bitmagnet-io/bitmagnet/internal/worker"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/fx"
 )
 
@@ -89,6 +90,7 @@ func New() fx.Option {
 							Processor:            pr,
 							BlockingManager:      bm,
 							SettingsManager:      setm,
+							PgxPool:              p.PgxPool,
 						}, nil
 					}),
 				}
@@ -118,6 +120,7 @@ type Params struct {
 	Processor            lazy.Lazy[processor.Processor]
 	BlockingManager      lazy.Lazy[blocking.Manager]
 	SettingsManager      lazy.Lazy[settings.Manager]
+	PgxPool              lazy.Lazy[*pgxpool.Pool]
 }
 
 type Result struct {

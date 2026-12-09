@@ -166,6 +166,29 @@
             }
           </div>
         }
+        <mat-divider />
+        <section class="optimize-section">
+          <h3>{{ t("settings.optimize_title") }}</h3>
+          <p class="help">{{ t("settings.optimize_help") }}</p>
+          <div class="optimize-row">
+            <button
+              mat-stroked-button
+              (click)="optimizeDatabase()"
+              [disabled]="optimizing"
+            >
+              @if (optimizing) {
+              <mat-spinner diameter="18" class="button-spinner" />
+              }
+              {{ t("settings.optimize_button") }}
+            </button>
+            @if (optimizeResult) {
+            <span class="saved-confirmation">
+              <mat-icon>check_circle</mat-icon>
+              {{ optimizeResult }}
+            </span>
+            }
+          </div>
+        </section>
       </mat-card-content>
     </mat-card>
   </div>

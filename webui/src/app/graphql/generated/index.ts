@@ -274,6 +274,13 @@ export type Mutation = {
   torrent: TorrentMutation;
 };
 
+export type OptimizeDatabaseResult = {
+  __typename?: 'OptimizeDatabaseResult';
+  durationSeconds: Scalars['Float']['output'];
+  sizeAfter: Scalars['String']['output'];
+  sizeBefore: Scalars['String']['output'];
+};
+
 export type Query = {
   __typename?: 'Query';
   health: HealthQuery;
@@ -464,6 +471,7 @@ export type Season = {
 
 export type SettingsMutation = {
   __typename?: 'SettingsMutation';
+  optimizeDatabase: OptimizeDatabaseResult;
   setCollectContentTypes?: Maybe<Scalars['Void']['output']>;
   setCollectRules: Array<CollectRule>;
 };
@@ -929,6 +937,11 @@ export type QueuePurgeJobsMutationVariables = Exact<{
 
 export type QueuePurgeJobsMutation = { __typename?: 'Mutation', queue: { __typename?: 'QueueMutation', purgeJobs?: void | null } };
 
+export type SettingsOptimizeDatabaseMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SettingsOptimizeDatabaseMutation = { __typename?: 'Mutation', settings: { __typename?: 'SettingsMutation', optimizeDatabase: { __typename?: 'OptimizeDatabaseResult', sizeBefore: string, sizeAfter: string, durationSeconds: number } } };
+
 export type SettingsSetCollectContentTypesMutationVariables = Exact<{
   contentTypes: Array<Scalars['String']['input']> | Scalars['String']['input'];
 }>;
@@ -1303,6 +1316,28 @@ export const QueuePurgeJobsDocument = gql`
   })
   export class QueuePurgeJobsGQL extends Apollo.Mutation<QueuePurgeJobsMutation, QueuePurgeJobsMutationVariables> {
     override document = QueuePurgeJobsDocument;
+    
+    constructor(apollo: Apollo.Apollo) {
+      super(apollo);
+    }
+  }
+export const SettingsOptimizeDatabaseDocument = gql`
+    mutation SettingsOptimizeDatabase {
+  settings {
+    optimizeDatabase {
+      sizeBefore
+      sizeAfter
+      durationSeconds
+    }
+  }
+}
+    `;
+
+  @Injectable({
+    providedIn: 'root'
+  })
+  export class SettingsOptimizeDatabaseGQL extends Apollo.Mutation<SettingsOptimizeDatabaseMutation, SettingsOptimizeDatabaseMutationVariables> {
+    override document = SettingsOptimizeDatabaseDocument;
     
     constructor(apollo: Apollo.Apollo) {
       super(apollo);

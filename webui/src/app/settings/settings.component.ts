@@ -196,6 +196,35 @@ export class SettingsComponent implements OnInit {
     return !this.saving && (this.collectAll || this.rules.length > 0);
   }
 
+  optimizing = false;
+  optimizeResult: string | null = null;
+
+  optimizeDatabase(): void {
+    if (this.optimizing) {
+      return;
+    }
+    this.optimizing = true;
+    this.optimizeResult = null;
+    this.apollo
+      .mutate<generated.SettingsOptimizeDatabaseMutation>({
+        mutation: generated.SettingsOptimizeDatabaseDocument,
+      })
+      .pipe(
+        catchError((error: Error) => {
+          this.errorsService.addError(error.message);
+          this.optimizing = false;
+          return EMPTY;
+        }),
+      )
+      .subscribe((result) => {
+        this.optimizing = false;
+        const data = result.data?.settings?.optimizeDatabase;
+        if (data) {
+          this.optimizeResult = `${data.sizeBefore} → ${data.sizeAfter} (${data.durationSeconds.toFixed(1)}s)`;
+        }
+      });
+  }
+
   save(): void {
     if (this.saving) {
       return;

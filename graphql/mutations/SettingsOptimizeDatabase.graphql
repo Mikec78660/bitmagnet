@@ -1,0 +1,9 @@
+mutation SettingsOptimizeDatabase {
+  settings {
+    optimizeDatabase {
+      sizeBefore
+      sizeAfter
+      durationSeconds
+    }
+  }
+}

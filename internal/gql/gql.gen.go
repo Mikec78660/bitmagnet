@@ -169,6 +169,12 @@ type ComplexityRoot struct {
 		Torrent  func(childComplexity int) int
 	}
 
+	OptimizeDatabaseResult struct {
+		DurationSeconds func(childComplexity int) int
+		SizeAfter       func(childComplexity int) int
+		SizeBefore      func(childComplexity int) int
+	}
+
 	Query struct {
 		Health         func(childComplexity int) int
 		Queue          func(childComplexity int) int
@@ -253,6 +259,7 @@ type ComplexityRoot struct {
 	}
 
 	SettingsMutation struct {
+		OptimizeDatabase       func(childComplexity int) int
 		SetCollectContentTypes func(childComplexity int, contentTypes []string) int
 		SetCollectRules        func(childComplexity int, rules []gen.CollectRuleInput) int
 	}
@@ -964,6 +971,27 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Mutation.Torrent(childComplexity), true
 
+	case "OptimizeDatabaseResult.durationSeconds":
+		if e.complexity.OptimizeDatabaseResult.DurationSeconds == nil {
+			break
+		}
+
+		return e.complexity.OptimizeDatabaseResult.DurationSeconds(childComplexity), true
+
+	case "OptimizeDatabaseResult.sizeAfter":
+		if e.complexity.OptimizeDatabaseResult.SizeAfter == nil {
+			break
+		}
+
+		return e.complexity.OptimizeDatabaseResult.SizeAfter(childComplexity), true
+
+	case "OptimizeDatabaseResult.sizeBefore":
+		if e.complexity.OptimizeDatabaseResult.SizeBefore == nil {
+			break
+		}
+
+		return e.complexity.OptimizeDatabaseResult.SizeBefore(childComplexity), true
+
 	case "Query.health":
 		if e.complexity.Query.Health == nil {
 			break
@@ -1312,6 +1340,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Season.Season(childComplexity), true
+
+	case "SettingsMutation.optimizeDatabase":
+		if e.complexity.SettingsMutation.OptimizeDatabase == nil {
+			break
+		}
+
+		return e.complexity.SettingsMutation.OptimizeDatabase(childComplexity), true
 
 	case "SettingsMutation.setCollectContentTypes":
 		if e.complexity.SettingsMutation.SetCollectContentTypes == nil {
@@ -2931,6 +2966,19 @@ type SettingsMutation {
   # rule; every non-empty constraint of a rule must match. An empty list means
   # that everything is collected.
   setCollectRules(rules: [CollectRuleInput!]!): [CollectRule!]!
+  # Reclaim space from deleted torrents by running VACUUM FULL ANALYZE on the
+  # database. This rewrites tables and briefly blocks writes; it may take a
+  # while on large databases.
+  optimizeDatabase: OptimizeDatabaseResult!
+}
+
+type OptimizeDatabaseResult {
+  # Database size before the optimization.
+  sizeBefore: String!
+  # Database size after the optimization.
+  sizeAfter: String!
+  # Duration of the optimization in seconds.
+  durationSeconds: Float!
 }
 `, BuiltIn: false},
 	{Name: "../../graphql/schema/torrent_content.graphqls", Input: `input TorrentContentSearchQueryInput {
@@ -6691,8 +6739,142 @@ func (ec *executionContext) fieldContext_Mutation_settings(_ context.Context, fi
 				return ec.fieldContext_SettingsMutation_setCollectContentTypes(ctx, field)
 			case "setCollectRules":
 				return ec.fieldContext_SettingsMutation_setCollectRules(ctx, field)
+			case "optimizeDatabase":
+				return ec.fieldContext_SettingsMutation_optimizeDatabase(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type SettingsMutation", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OptimizeDatabaseResult_sizeBefore(ctx context.Context, field graphql.CollectedField, obj *gen.OptimizeDatabaseResult) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_OptimizeDatabaseResult_sizeBefore(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.SizeBefore, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_OptimizeDatabaseResult_sizeBefore(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OptimizeDatabaseResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OptimizeDatabaseResult_sizeAfter(ctx context.Context, field graphql.CollectedField, obj *gen.OptimizeDatabaseResult) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_OptimizeDatabaseResult_sizeAfter(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.SizeAfter, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_OptimizeDatabaseResult_sizeAfter(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OptimizeDatabaseResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OptimizeDatabaseResult_durationSeconds(ctx context.Context, field graphql.CollectedField, obj *gen.OptimizeDatabaseResult) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_OptimizeDatabaseResult_durationSeconds(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.DurationSeconds, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(float64)
+	fc.Result = res
+	return ec.marshalNFloat2float64(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_OptimizeDatabaseResult_durationSeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OptimizeDatabaseResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
 		},
 	}
 	return fc, nil
@@ -9129,6 +9311,58 @@ func (ec *executionContext) fieldContext_SettingsMutation_setCollectRules(ctx co
 	if fc.Args, err = ec.field_SettingsMutation_setCollectRules_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SettingsMutation_optimizeDatabase(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.SettingsMutation) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SettingsMutation_optimizeDatabase(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.OptimizeDatabase(ctx)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*gen.OptimizeDatabaseResult)
+	fc.Result = res
+	return ec.marshalNOptimizeDatabaseResult2ᚖgithubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐOptimizeDatabaseResult(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SettingsMutation_optimizeDatabase(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SettingsMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "sizeBefore":
+				return ec.fieldContext_OptimizeDatabaseResult_sizeBefore(ctx, field)
+			case "sizeAfter":
+				return ec.fieldContext_OptimizeDatabaseResult_sizeAfter(ctx, field)
+			case "durationSeconds":
+				return ec.fieldContext_OptimizeDatabaseResult_durationSeconds(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type OptimizeDatabaseResult", field.Name)
+		},
 	}
 	return fc, nil
 }
@@ -18565,6 +18799,55 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 	return out
 }
 
+var optimizeDatabaseResultImplementors = []string{"OptimizeDatabaseResult"}
+
+func (ec *executionContext) _OptimizeDatabaseResult(ctx context.Context, sel ast.SelectionSet, obj *gen.OptimizeDatabaseResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, optimizeDatabaseResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("OptimizeDatabaseResult")
+		case "sizeBefore":
+			out.Values[i] = ec._OptimizeDatabaseResult_sizeBefore(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sizeAfter":
+			out.Values[i] = ec._OptimizeDatabaseResult_sizeAfter(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "durationSeconds":
+			out.Values[i] = ec._OptimizeDatabaseResult_durationSeconds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var queryImplementors = []string{"Query"}
 
 func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
@@ -19519,6 +19802,42 @@ func (ec *executionContext) _SettingsMutation(ctx context.Context, sel ast.Selec
 					}
 				}()
 				res = ec._SettingsMutation_setCollectRules(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "optimizeDatabase":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._SettingsMutation_optimizeDatabase(ctx, field, obj)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -21897,6 +22216,21 @@ func (ec *executionContext) marshalNFilesStatus2githubᚗcomᚋbitmagnetᚑioᚋ
 	return res
 }
 
+func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v any) (float64, error) {
+	res, err := graphql.UnmarshalFloat(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.SelectionSet, v float64) graphql.Marshaler {
+	res := graphql.MarshalFloat(v)
+	if res == graphql.Null {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+	}
+	return res
+}
+
 func (ec *executionContext) marshalNGenreAgg2githubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐGenreAgg(ctx context.Context, sel ast.SelectionSet, v gen.GenreAgg) graphql.Marshaler {
 	return ec._GenreAgg(ctx, sel, &v)
 }
@@ -22086,6 +22420,16 @@ func (ec *executionContext) unmarshalNMetricsBucketDuration2githubᚗcomᚋbitma
 
 func (ec *executionContext) marshalNMetricsBucketDuration2githubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐMetricsBucketDuration(ctx context.Context, sel ast.SelectionSet, v gen.MetricsBucketDuration) graphql.Marshaler {
 	return v
+}
+
+func (ec *executionContext) marshalNOptimizeDatabaseResult2ᚖgithubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐOptimizeDatabaseResult(ctx context.Context, sel ast.SelectionSet, v *gen.OptimizeDatabaseResult) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._OptimizeDatabaseResult(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNQueueJob2githubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋmodelᚐQueueJob(ctx context.Context, sel ast.SelectionSet, v model.QueueJob) graphql.Marshaler {

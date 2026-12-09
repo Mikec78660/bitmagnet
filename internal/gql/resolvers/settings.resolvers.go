@@ -12,7 +12,7 @@ import (
 
 // Settings is the resolver for the settings field.
 func (r *mutationResolver) Settings(ctx context.Context) (gqlmodel.SettingsMutation, error) {
-	return gqlmodel.SettingsMutation{SettingsManager: r.SettingsManager}, nil
+	return gqlmodel.SettingsMutation{SettingsManager: r.SettingsManager, PgxPool: r.PgxPool, Workers: r.Workers}, nil
 }
 
 // Settings is the resolver for the settings field.
@@ -27,16 +27,11 @@ func (r *queryResolver) Settings(ctx context.Context) (gqlmodel.SettingsQuery, e
 //    it when you're done.
 //  - You have helper methods in this file. Move them out to keep these resolver files clean.
 /*
-	func (r *settingsMutationResolver) SetCollectRules(ctx context.Context, obj *gqlmodel.SettingsMutation, rules []gen.CollectRuleInput) ([]gen.CollectRule, error) {
-	panic(fmt.Errorf("not implemented: SetCollectRules - setCollectRules"))
-}
-func (r *settingsQueryResolver) CollectRules(ctx context.Context, obj *gqlmodel.SettingsQuery) ([]gen.CollectRule, error) {
-	panic(fmt.Errorf("not implemented: CollectRules - collectRules"))
+	func (r *settingsMutationResolver) OptimizeDatabase(ctx context.Context, obj *gqlmodel.SettingsMutation) (gen.OptimizeDatabaseResult, error) {
+	panic(fmt.Errorf("not implemented: OptimizeDatabase - optimizeDatabase"))
 }
 func (r *Resolver) SettingsMutation() gql.SettingsMutationResolver {
 	return &settingsMutationResolver{r}
 }
-func (r *Resolver) SettingsQuery() gql.SettingsQueryResolver { return &settingsQueryResolver{r} }
 type settingsMutationResolver struct{ *Resolver }
-type settingsQueryResolver struct{ *Resolver }
 */

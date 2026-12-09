@@ -255,7 +255,10 @@
     "existing_torrents": "Existing torrents",
     "prune_hint": "Changing these settings does not retroactively delete anything. To remove torrents that were collected before the change, enqueue a reprocess batch for them from the dashboard queue admin — excluded torrents will be deleted as they are reclassified.",
     "save": "Save",
-    "saved": "Settings saved."
+    "saved": "Settings saved.",
+    "optimize_title": "Optimize database",
+    "optimize_help": "Reclaims disk space from deleted torrents by rewriting the database tables. Workers are paused briefly while it runs and resume when it finishes.",
+    "optimize_button": "Optimize now"
   },
   "torrents": {
     "classification": "Classification",
