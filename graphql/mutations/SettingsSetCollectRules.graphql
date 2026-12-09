@@ -1,0 +1,9 @@
+mutation SettingsSetCollectRules($rules: [CollectRuleInput!]!) {
+  settings {
+    setCollectRules(rules: $rules) {
+      contentTypes
+      resolutions
+      languages
+    }
+  }
+}

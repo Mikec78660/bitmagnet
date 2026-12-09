@@ -8,14 +8,42 @@ extend type Mutation {
 
 type SettingsQuery {
   # The content types that will be collected. An empty list means that all
-  # content types will be collected.
+  # content types will be collected. Legacy view; see collectRules.
   collectContentTypes: [String!]!
+  # The collection rules. An empty list means that everything is collected.
+  # If no rules are stored, the legacy collectContentTypes selection is
+  # returned as a single content-type-only rule.
+  collectRules: [CollectRule!]!
+}
+
+type CollectRule {
+  # Content type names constrained by this rule (movie, tv_show, music,
+  # ebook, comic, audiobook, game, software, xxx, unknown). Empty means any
+  # content type.
+  contentTypes: [String!]!
+  # Video resolution labels constrained by this rule (360p, 480p, 540p, 576p,
+  # 720p, 1080p, 1440p, 2160p, 4320p). Empty means any resolution.
+  resolutions: [String!]!
+  # Languages constrained by this rule as alpha-2 codes (e.g. en, de, pl).
+  # Empty means any language.
+  languages: [String!]!
+}
+
+input CollectRuleInput {
+  contentTypes: [String!]!
+  resolutions: [String!]!
+  languages: [String!]!
 }
 
 type SettingsMutation {
   # Set the content types that will be collected. An empty list means that all
   # content types will be collected. Valid values are the content type names
   # (movie, tv_show, music, ebook, comic, audiobook, game, software, xxx) plus
-  # "unknown" for unclassified torrents.
+  # "unknown" for unclassified torrents. This is the legacy flat form and
+  # clears any structured rules.
   setCollectContentTypes(contentTypes: [String!]!): Void
+  # Set the collection rules. Content is collected if it matches at least one
+  # rule; every non-empty constraint of a rule must match. An empty list means
+  # that everything is collected.
+  setCollectRules(rules: [CollectRuleInput!]!): [CollectRule!]!
 }

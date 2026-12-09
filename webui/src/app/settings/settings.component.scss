@@ -58,3 +58,43 @@
   align-items: center;
   gap: 4px;
 }
+
+.rule-card {
+  margin-bottom: 16px;
+
+  mat-card-header {
+    align-items: center;
+  }
+
+  .rule-title {
+    font-size: 1.1em;
+  }
+
+  .rule-spacer {
+    flex: 1 1 auto;
+  }
+}
+
+.facet {
+  margin-bottom: 16px;
+
+  .facet-label {
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+}
+
+.language-filter {
+  width: 260px;
+  margin-bottom: -12px;
+}
+
+.facet-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+
+  .facet-option {
+    min-width: 140px;
+  }
+}

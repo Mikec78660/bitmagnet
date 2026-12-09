@@ -62,6 +62,12 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	CollectRule struct {
+		ContentTypes func(childComplexity int) int
+		Languages    func(childComplexity int) int
+		Resolutions  func(childComplexity int) int
+	}
+
 	Content struct {
 		Adult            func(childComplexity int) int
 		Attributes       func(childComplexity int) int
@@ -248,10 +254,12 @@ type ComplexityRoot struct {
 
 	SettingsMutation struct {
 		SetCollectContentTypes func(childComplexity int, contentTypes []string) int
+		SetCollectRules        func(childComplexity int, rules []gen.CollectRuleInput) int
 	}
 
 	SettingsQuery struct {
 		CollectContentTypes func(childComplexity int) int
+		CollectRules        func(childComplexity int) int
 	}
 
 	SuggestedTag struct {
@@ -500,6 +508,27 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 	ec := executionContext{nil, e, 0, 0, nil}
 	_ = ec
 	switch typeName + "." + field {
+
+	case "CollectRule.contentTypes":
+		if e.complexity.CollectRule.ContentTypes == nil {
+			break
+		}
+
+		return e.complexity.CollectRule.ContentTypes(childComplexity), true
+
+	case "CollectRule.languages":
+		if e.complexity.CollectRule.Languages == nil {
+			break
+		}
+
+		return e.complexity.CollectRule.Languages(childComplexity), true
+
+	case "CollectRule.resolutions":
+		if e.complexity.CollectRule.Resolutions == nil {
+			break
+		}
+
+		return e.complexity.CollectRule.Resolutions(childComplexity), true
 
 	case "Content.adult":
 		if e.complexity.Content.Adult == nil {
@@ -1296,12 +1325,31 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.SettingsMutation.SetCollectContentTypes(childComplexity, args["contentTypes"].([]string)), true
 
+	case "SettingsMutation.setCollectRules":
+		if e.complexity.SettingsMutation.SetCollectRules == nil {
+			break
+		}
+
+		args, err := ec.field_SettingsMutation_setCollectRules_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.SettingsMutation.SetCollectRules(childComplexity, args["rules"].([]gen.CollectRuleInput)), true
+
 	case "SettingsQuery.collectContentTypes":
 		if e.complexity.SettingsQuery.CollectContentTypes == nil {
 			break
 		}
 
 		return e.complexity.SettingsQuery.CollectContentTypes(childComplexity), true
+
+	case "SettingsQuery.collectRules":
+		if e.complexity.SettingsQuery.CollectRules == nil {
+			break
+		}
+
+		return e.complexity.SettingsQuery.CollectRules(childComplexity), true
 
 	case "SuggestedTag.count":
 		if e.complexity.SuggestedTag.Count == nil {
@@ -2154,6 +2202,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)
 	ec := executionContext{opCtx, e, 0, 0, make(chan graphql.DeferredResult)}
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
+		ec.unmarshalInputCollectRuleInput,
 		ec.unmarshalInputContentTypeFacetInput,
 		ec.unmarshalInputGenreFacetInput,
 		ec.unmarshalInputLanguageFacetInput,
@@ -2844,16 +2893,44 @@ extend type Mutation {
 
 type SettingsQuery {
   # The content types that will be collected. An empty list means that all
-  # content types will be collected.
+  # content types will be collected. Legacy view; see collectRules.
   collectContentTypes: [String!]!
+  # The collection rules. An empty list means that everything is collected.
+  # If no rules are stored, the legacy collectContentTypes selection is
+  # returned as a single content-type-only rule.
+  collectRules: [CollectRule!]!
+}
+
+type CollectRule {
+  # Content type names constrained by this rule (movie, tv_show, music,
+  # ebook, comic, audiobook, game, software, xxx, unknown). Empty means any
+  # content type.
+  contentTypes: [String!]!
+  # Video resolution labels constrained by this rule (360p, 480p, 540p, 576p,
+  # 720p, 1080p, 1440p, 2160p, 4320p). Empty means any resolution.
+  resolutions: [String!]!
+  # Languages constrained by this rule as alpha-2 codes (e.g. en, de, pl).
+  # Empty means any language.
+  languages: [String!]!
+}
+
+input CollectRuleInput {
+  contentTypes: [String!]!
+  resolutions: [String!]!
+  languages: [String!]!
 }
 
 type SettingsMutation {
   # Set the content types that will be collected. An empty list means that all
   # content types will be collected. Valid values are the content type names
   # (movie, tv_show, music, ebook, comic, audiobook, game, software, xxx) plus
-  # "unknown" for unclassified torrents.
+  # "unknown" for unclassified torrents. This is the legacy flat form and
+  # clears any structured rules.
   setCollectContentTypes(contentTypes: [String!]!): Void
+  # Set the collection rules. Content is collected if it matches at least one
+  # rule; every non-empty constraint of a rule must match. An empty list means
+  # that everything is collected.
+  setCollectRules(rules: [CollectRuleInput!]!): [CollectRule!]!
 }
 `, BuiltIn: false},
 	{Name: "../../graphql/schema/torrent_content.graphqls", Input: `input TorrentContentSearchQueryInput {
@@ -3219,6 +3296,34 @@ func (ec *executionContext) field_SettingsMutation_setCollectContentTypes_argsCo
 	}
 
 	var zeroVal []string
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_SettingsMutation_setCollectRules_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_SettingsMutation_setCollectRules_argsRules(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["rules"] = arg0
+	return args, nil
+}
+func (ec *executionContext) field_SettingsMutation_setCollectRules_argsRules(
+	ctx context.Context,
+	rawArgs map[string]any,
+) ([]gen.CollectRuleInput, error) {
+	if _, ok := rawArgs["rules"]; !ok {
+		var zeroVal []gen.CollectRuleInput
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("rules"))
+	if tmp, ok := rawArgs["rules"]; ok {
+		return ec.unmarshalNCollectRuleInput2ᚕgithubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRuleInputᚄ(ctx, tmp)
+	}
+
+	var zeroVal []gen.CollectRuleInput
 	return zeroVal, nil
 }
 
@@ -3662,6 +3767,138 @@ func (ec *executionContext) field___Type_fields_argsIncludeDeprecated(
 // endregion ************************** directives.gotpl **************************
 
 // region    **************************** field.gotpl *****************************
+
+func (ec *executionContext) _CollectRule_contentTypes(ctx context.Context, field graphql.CollectedField, obj *gen.CollectRule) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_CollectRule_contentTypes(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ContentTypes, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]string)
+	fc.Result = res
+	return ec.marshalNString2ᚕstringᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_CollectRule_contentTypes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CollectRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CollectRule_resolutions(ctx context.Context, field graphql.CollectedField, obj *gen.CollectRule) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_CollectRule_resolutions(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Resolutions, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]string)
+	fc.Result = res
+	return ec.marshalNString2ᚕstringᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_CollectRule_resolutions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CollectRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CollectRule_languages(ctx context.Context, field graphql.CollectedField, obj *gen.CollectRule) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_CollectRule_languages(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Languages, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]string)
+	fc.Result = res
+	return ec.marshalNString2ᚕstringᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_CollectRule_languages(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CollectRule",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
 
 func (ec *executionContext) _Content_type(ctx context.Context, field graphql.CollectedField, obj *model.Content) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Content_type(ctx, field)
@@ -6452,6 +6689,8 @@ func (ec *executionContext) fieldContext_Mutation_settings(_ context.Context, fi
 			switch field.Name {
 			case "setCollectContentTypes":
 				return ec.fieldContext_SettingsMutation_setCollectContentTypes(ctx, field)
+			case "setCollectRules":
+				return ec.fieldContext_SettingsMutation_setCollectRules(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type SettingsMutation", field.Name)
 		},
@@ -6794,6 +7033,8 @@ func (ec *executionContext) fieldContext_Query_settings(_ context.Context, field
 			switch field.Name {
 			case "collectContentTypes":
 				return ec.fieldContext_SettingsQuery_collectContentTypes(ctx, field)
+			case "collectRules":
+				return ec.fieldContext_SettingsQuery_collectRules(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type SettingsQuery", field.Name)
 		},
@@ -8829,6 +9070,69 @@ func (ec *executionContext) fieldContext_SettingsMutation_setCollectContentTypes
 	return fc, nil
 }
 
+func (ec *executionContext) _SettingsMutation_setCollectRules(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.SettingsMutation) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SettingsMutation_setCollectRules(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.SetCollectRules(ctx, fc.Args["rules"].([]gen.CollectRuleInput))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]gen.CollectRule)
+	fc.Result = res
+	return ec.marshalNCollectRule2ᚕgithubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRuleᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SettingsMutation_setCollectRules(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SettingsMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "contentTypes":
+				return ec.fieldContext_CollectRule_contentTypes(ctx, field)
+			case "resolutions":
+				return ec.fieldContext_CollectRule_resolutions(ctx, field)
+			case "languages":
+				return ec.fieldContext_CollectRule_languages(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CollectRule", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_SettingsMutation_setCollectRules_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _SettingsQuery_collectContentTypes(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.SettingsQuery) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_SettingsQuery_collectContentTypes(ctx, field)
 	if err != nil {
@@ -8868,6 +9172,58 @@ func (ec *executionContext) fieldContext_SettingsQuery_collectContentTypes(_ con
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SettingsQuery_collectRules(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.SettingsQuery) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_SettingsQuery_collectRules(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.CollectRules(ctx)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]gen.CollectRule)
+	fc.Result = res
+	return ec.marshalNCollectRule2ᚕgithubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRuleᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_SettingsQuery_collectRules(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SettingsQuery",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "contentTypes":
+				return ec.fieldContext_CollectRule_contentTypes(ctx, field)
+			case "resolutions":
+				return ec.fieldContext_CollectRule_resolutions(ctx, field)
+			case "languages":
+				return ec.fieldContext_CollectRule_languages(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CollectRule", field.Name)
 		},
 	}
 	return fc, nil
@@ -16162,6 +16518,47 @@ func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field
 
 // region    **************************** input.gotpl *****************************
 
+func (ec *executionContext) unmarshalInputCollectRuleInput(ctx context.Context, obj any) (gen.CollectRuleInput, error) {
+	var it gen.CollectRuleInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"contentTypes", "resolutions", "languages"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "contentTypes":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("contentTypes"))
+			data, err := ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ContentTypes = data
+		case "resolutions":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("resolutions"))
+			data, err := ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Resolutions = data
+		case "languages":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("languages"))
+			data, err := ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Languages = data
+		}
+	}
+
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputContentTypeFacetInput(ctx context.Context, obj any) (gen.ContentTypeFacetInput, error) {
 	var it gen.ContentTypeFacetInput
 	asMap := map[string]any{}
@@ -17357,6 +17754,55 @@ func (ec *executionContext) unmarshalInputVideoSourceFacetInput(ctx context.Cont
 // endregion ************************** interface.gotpl ***************************
 
 // region    **************************** object.gotpl ****************************
+
+var collectRuleImplementors = []string{"CollectRule"}
+
+func (ec *executionContext) _CollectRule(ctx context.Context, sel ast.SelectionSet, obj *gen.CollectRule) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, collectRuleImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("CollectRule")
+		case "contentTypes":
+			out.Values[i] = ec._CollectRule_contentTypes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "resolutions":
+			out.Values[i] = ec._CollectRule_resolutions(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "languages":
+			out.Values[i] = ec._CollectRule_languages(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
 
 var contentImplementors = []string{"Content"}
 
@@ -19063,6 +19509,42 @@ func (ec *executionContext) _SettingsMutation(ctx context.Context, sel ast.Selec
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "setCollectRules":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._SettingsMutation_setCollectRules(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -19107,6 +19589,42 @@ func (ec *executionContext) _SettingsQuery(ctx context.Context, sel ast.Selectio
 					}
 				}()
 				res = ec._SettingsQuery_collectContentTypes(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "collectRules":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._SettingsQuery_collectRules(ctx, field, obj)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -21096,6 +21614,76 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 		}
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNCollectRule2githubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRule(ctx context.Context, sel ast.SelectionSet, v gen.CollectRule) graphql.Marshaler {
+	return ec._CollectRule(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNCollectRule2ᚕgithubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRuleᚄ(ctx context.Context, sel ast.SelectionSet, v []gen.CollectRule) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNCollectRule2githubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRule(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) unmarshalNCollectRuleInput2githubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRuleInput(ctx context.Context, v any) (gen.CollectRuleInput, error) {
+	res, err := ec.unmarshalInputCollectRuleInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNCollectRuleInput2ᚕgithubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRuleInputᚄ(ctx context.Context, v any) ([]gen.CollectRuleInput, error) {
+	var vSlice []any
+	if v != nil {
+		vSlice = graphql.CoerceList(v)
+	}
+	var err error
+	res := make([]gen.CollectRuleInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNCollectRuleInput2githubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋgqlᚋgqlmodelᚋgenᚐCollectRuleInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
 }
 
 func (ec *executionContext) marshalNContentAttribute2githubᚗcomᚋbitmagnetᚑioᚋbitmagnetᚋinternalᚋmodelᚐContentAttribute(ctx context.Context, sel ast.SelectionSet, v model.ContentAttribute) graphql.Marshaler {

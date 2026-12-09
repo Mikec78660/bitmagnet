@@ -5,6 +5,33 @@ import * as generated from "../graphql/generated";
 import { AppModule } from "../app.module";
 import { contentTypeList } from "../torrents/content-types";
 import { ErrorsService } from "../errors/errors.service";
+import translations from "../i18n/translations";
+
+export interface UiCollectRule {
+  contentTypes: string[];
+  resolutions: string[];
+  languages: string[];
+}
+
+export interface FacetOption {
+  ruleIndex: number;
+  facet: "resolutions" | "languages";
+  value: string;
+  label: string;
+  selected: boolean;
+}
+
+export const resolutionOptions = [
+  "360p",
+  "480p",
+  "540p",
+  "576p",
+  "720p",
+  "1080p",
+  "1440p",
+  "2160p",
+  "4320p",
+];
 
 @Component({
   selector: "app-settings",
@@ -18,8 +45,16 @@ export class SettingsComponent implements OnInit {
   private errorsService = inject(ErrorsService);
 
   allContentTypes = contentTypeList;
-  checked: Record<string, boolean> = {};
+  resolutions = resolutionOptions;
+  languages: { code: string; name: string }[] = Object.entries(
+    ((translations as any).en?.languages ?? {}) as Record<string, string>,
+  )
+    .map(([code, name]) => ({ code, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   collectAll = true;
+  rules: UiCollectRule[] = [];
+  languageFilters: Record<number, string> = {};
   loading = true;
   saving = false;
   saved = false;
@@ -37,13 +72,15 @@ export class SettingsComponent implements OnInit {
         }),
       )
       .subscribe((result) => {
-        const collected = result.data?.settings.collectContentTypes ?? [];
-        this.collectAll = collected.length === 0;
-        const selected = new Set(collected);
-        for (const contentType of this.allContentTypes) {
-          this.checked[contentType.key] =
-            !this.collectAll && selected.has(this.serverValue(contentType.key));
-        }
+        const rules = result.data?.settings.collectRules ?? [];
+        this.collectAll = rules.length === 0;
+        this.rules = rules.map((rule) => ({
+          contentTypes: (rule.contentTypes ?? []).map((value) =>
+            value === "unknown" ? "null" : value,
+          ),
+          resolutions: [...(rule.resolutions ?? [])],
+          languages: [...(rule.languages ?? [])],
+        }));
         this.loading = false;
       });
   }
@@ -54,24 +91,109 @@ export class SettingsComponent implements OnInit {
 
   onCollectAllChange(checked: boolean): void {
     this.collectAll = checked;
-    if (checked) {
-      for (const contentType of this.allContentTypes) {
-        this.checked[contentType.key] = false;
-      }
-    }
     this.saved = false;
   }
 
-  onCategoryChange(key: string, checked: boolean): void {
-    this.checked[key] = checked;
-    if (checked) {
-      this.collectAll = false;
-    }
+  addRule(): void {
+    this.rules = [
+      ...this.rules,
+      { contentTypes: [], resolutions: [], languages: [] },
+    ];
+    this.collectAll = false;
     this.saved = false;
   }
 
-  get selectionCount(): number {
-    return Object.values(this.checked).filter((v) => v).length;
+  removeRule(index: number): void {
+    this.rules.splice(index, 1);
+    delete this.languageFilters[index];
+    this.saved = false;
+  }
+
+  isIn(list: string[], value: string): boolean {
+    return list.includes(value);
+  }
+
+  toggleIn(list: string[], value: string, checked: boolean): string[] {
+    const has = list.indexOf(value) >= 0;
+    if (checked && !has) {
+      this.saved = false;
+      return [...list, value];
+    }
+    if (!checked && has) {
+      this.saved = false;
+      return list.filter((item) => item !== value);
+    }
+    return list;
+  }
+
+  toggleFacet(
+    ruleIndex: number,
+    facet: "resolutions" | "languages",
+    value: string,
+    checked: boolean,
+  ): void {
+    const rule = this.rules[ruleIndex];
+    if (!rule) {
+      return;
+    }
+    rule[facet] = this.toggleIn(rule[facet], value, checked);
+  }
+
+  toggleContentType(ruleIndex: number, value: string, checked: boolean): void {
+    const rule = this.rules[ruleIndex];
+    if (!rule) {
+      return;
+    }
+    rule.contentTypes = this.toggleIn(rule.contentTypes, value, checked);
+  }
+
+  onChipSelectionChange(checked: boolean, option: FacetOption): void {
+    this.toggleFacet(option.ruleIndex, option.facet, option.value, checked);
+  }
+
+  resolutionOptionsFor(ruleIndex: number): FacetOption[] {
+    const rule = this.rules[ruleIndex];
+    return this.resolutions.map((value) => ({
+      ruleIndex,
+      facet: "resolutions" as const,
+      value,
+      label: value,
+      selected: !!rule && rule.resolutions.includes(value),
+    }));
+  }
+
+  filteredLanguageOptionsFor(ruleIndex: number): FacetOption[] {
+    const rule = this.rules[ruleIndex];
+    return this.filteredLanguages(ruleIndex).map((language) => ({
+      ruleIndex,
+      facet: "languages" as const,
+      value: language.code,
+      label: language.name,
+      selected: !!rule && rule.languages.includes(language.code),
+    }));
+  }
+
+  ruleHasFilters(rule: UiCollectRule): boolean {
+    return (
+      rule.contentTypes.length + rule.resolutions.length + rule.languages.length >
+      0
+    );
+  }
+
+  filteredLanguages(index: number): { code: string; name: string }[] {
+    const filter = (this.languageFilters[index] ?? "").toLowerCase();
+    if (!filter) {
+      return this.languages;
+    }
+    return this.languages.filter(
+      (language) =>
+        language.name.toLowerCase().includes(filter) ||
+        language.code.includes(filter),
+    );
+  }
+
+  get canSave(): boolean {
+    return !this.saving && (this.collectAll || this.rules.length > 0);
   }
 
   save(): void {
@@ -79,18 +201,20 @@ export class SettingsComponent implements OnInit {
       return;
     }
     this.saving = true;
-    const contentTypes = this.collectAll
+    const rules: generated.CollectRuleInput[] = this.collectAll
       ? []
-      : this.allContentTypes
-          .filter((contentType) => this.checked[contentType.key])
-          .map((contentType) => this.serverValue(contentType.key));
+      : this.rules.map((rule) => ({
+          contentTypes: rule.contentTypes.map((value) => this.serverValue(value)),
+          resolutions: [...rule.resolutions],
+          languages: [...rule.languages],
+        }));
     this.apollo
       .mutate<
-        generated.SettingsSetCollectContentTypesMutation,
-        generated.SettingsSetCollectContentTypesMutationVariables
+        generated.SettingsSetCollectRulesMutation,
+        generated.SettingsSetCollectRulesMutationVariables
       >({
-        mutation: generated.SettingsSetCollectContentTypesDocument,
-        variables: { contentTypes },
+        mutation: generated.SettingsSetCollectRulesDocument,
+        variables: { rules },
       })
       .pipe(
         catchError((error: Error) => {

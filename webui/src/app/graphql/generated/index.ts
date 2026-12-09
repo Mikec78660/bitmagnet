@@ -25,6 +25,19 @@ export type Scalars = {
   Year: { input: number; output: number; }
 };
 
+export type CollectRule = {
+  __typename?: 'CollectRule';
+  contentTypes: Array<Scalars['String']['output']>;
+  languages: Array<Scalars['String']['output']>;
+  resolutions: Array<Scalars['String']['output']>;
+};
+
+export type CollectRuleInput = {
+  contentTypes: Array<Scalars['String']['input']>;
+  languages: Array<Scalars['String']['input']>;
+  resolutions: Array<Scalars['String']['input']>;
+};
+
 export type Content = {
   __typename?: 'Content';
   adult?: Maybe<Scalars['Boolean']['output']>;
@@ -452,6 +465,7 @@ export type Season = {
 export type SettingsMutation = {
   __typename?: 'SettingsMutation';
   setCollectContentTypes?: Maybe<Scalars['Void']['output']>;
+  setCollectRules: Array<CollectRule>;
 };
 
 
@@ -459,9 +473,15 @@ export type SettingsMutationSetCollectContentTypesArgs = {
   contentTypes: Array<Scalars['String']['input']>;
 };
 
+
+export type SettingsMutationSetCollectRulesArgs = {
+  rules: Array<CollectRuleInput>;
+};
+
 export type SettingsQuery = {
   __typename?: 'SettingsQuery';
   collectContentTypes: Array<Scalars['String']['output']>;
+  collectRules: Array<CollectRule>;
 };
 
 export type SuggestTagsQueryInput = {
@@ -916,6 +936,13 @@ export type SettingsSetCollectContentTypesMutationVariables = Exact<{
 
 export type SettingsSetCollectContentTypesMutation = { __typename?: 'Mutation', settings: { __typename?: 'SettingsMutation', setCollectContentTypes?: void | null } };
 
+export type SettingsSetCollectRulesMutationVariables = Exact<{
+  rules: Array<CollectRuleInput> | CollectRuleInput;
+}>;
+
+
+export type SettingsSetCollectRulesMutation = { __typename?: 'Mutation', settings: { __typename?: 'SettingsMutation', setCollectRules: Array<{ __typename?: 'CollectRule', contentTypes: Array<string>, resolutions: Array<string>, languages: Array<string> }> } };
+
 export type TorrentDeleteMutationVariables = Exact<{
   infoHashes: Array<Scalars['Hash20']['input']> | Scalars['Hash20']['input'];
 }>;
@@ -976,7 +1003,7 @@ export type QueueMetricsQuery = { __typename?: 'Query', queue: { __typename?: 'Q
 export type SettingsCollectContentTypesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type SettingsCollectContentTypesQuery = { __typename?: 'Query', settings: { __typename?: 'SettingsQuery', collectContentTypes: Array<string> } };
+export type SettingsCollectContentTypesQuery = { __typename?: 'Query', settings: { __typename?: 'SettingsQuery', collectContentTypes: Array<string>, collectRules: Array<{ __typename?: 'CollectRule', contentTypes: Array<string>, resolutions: Array<string>, languages: Array<string> }> } };
 
 export type TorrentContentSearchQueryVariables = Exact<{
   input: TorrentContentSearchQueryInput;
@@ -1299,6 +1326,28 @@ export const SettingsSetCollectContentTypesDocument = gql`
       super(apollo);
     }
   }
+export const SettingsSetCollectRulesDocument = gql`
+    mutation SettingsSetCollectRules($rules: [CollectRuleInput!]!) {
+  settings {
+    setCollectRules(rules: $rules) {
+      contentTypes
+      resolutions
+      languages
+    }
+  }
+}
+    `;
+
+  @Injectable({
+    providedIn: 'root'
+  })
+  export class SettingsSetCollectRulesGQL extends Apollo.Mutation<SettingsSetCollectRulesMutation, SettingsSetCollectRulesMutationVariables> {
+    override document = SettingsSetCollectRulesDocument;
+    
+    constructor(apollo: Apollo.Apollo) {
+      super(apollo);
+    }
+  }
 export const TorrentDeleteDocument = gql`
     mutation TorrentDelete($infoHashes: [Hash20!]!) {
   torrent {
@@ -1472,6 +1521,11 @@ export const SettingsCollectContentTypesDocument = gql`
     query SettingsCollectContentTypes {
   settings {
     collectContentTypes
+    collectRules {
+      contentTypes
+      resolutions
+      languages
+    }
   }
 }
     `;

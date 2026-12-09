@@ -22,30 +22,125 @@
             </mat-checkbox>
             <p class="help">{{ t("settings.collect_all_help") }}</p>
           </section>
-          <section class="settings-section">
-            <h3>{{ t("settings.categories") }}</h3>
-            <div class="category-grid">
-              @for (contentType of allContentTypes; track contentType.key) {
-                <mat-checkbox
-                  [checked]="checked[contentType.key]"
-                  [disabled]="collectAll"
-                  color="primary"
-                  (change)="onCategoryChange(contentType.key, $event.checked)"
-                >
-                  <mat-icon class="category-icon">{{
-                    contentType.icon
-                  }}</mat-icon>
-                  {{ t("content_types.plural." + contentType.key) }}
-                </mat-checkbox>
+          @if (!collectAll) {
+            <section class="settings-section">
+              <h3>{{ t("settings.rules_title") }}</h3>
+              <p class="help">{{ t("settings.rules_help") }}</p>
+              @for (rule of rules; track $index; let ruleIndex = $index) {
+                <mat-card class="rule-card">
+                  <mat-card-header>
+                    <mat-card-title class="rule-title">
+                      {{ t("settings.rule") }} {{ $index + 1 }}
+                    </mat-card-title>
+                    <span class="rule-spacer"></span>
+                    <button
+                      mat-icon-button
+                      (click)="removeRule($index)"
+                      [attr.aria-label]="t('settings.remove_rule')"
+                    >
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </mat-card-header>
+                  <mat-card-content>
+                    <div class="facet">
+                      <div class="facet-label">
+                        {{ t("settings.categories") }}
+                      </div>
+                      <div class="category-grid">
+                        @for (contentType of allContentTypes; track
+                        contentType.key) {
+                        <mat-checkbox
+                          [checked]="isIn(rule.contentTypes, contentType.key)"
+                          color="primary"
+                          (change)="
+                            toggleContentType(
+                              ruleIndex,
+                              contentType.key,
+                              $event.checked
+                            )
+                          "
+                        >
+                          <mat-icon class="category-icon">{{
+                            contentType.icon
+                          }}</mat-icon>
+                          {{ t("content_types.plural." + contentType.key) }}
+                        </mat-checkbox>
+                        }
+                      </div>
+                    </div>
+                    <div class="facet">
+                      <div class="facet-label">
+                        {{ t("settings.resolutions") }}
+                      </div>
+                      <div class="facet-options">
+                        @for (option of resolutionOptionsFor(ruleIndex); track
+                        option.value) {
+                        <mat-checkbox
+                          class="facet-option"
+                          [checked]="option.selected"
+                          (change)="
+                            onChipSelectionChange($event.checked, option)
+                          "
+                        >
+                          {{ option.label }}
+                        </mat-checkbox>
+                        }
+                      </div>
+                    </div>
+                    <div class="facet">
+                      <div class="facet-label">
+                        {{ t("settings.languages") }}
+                      </div>
+                      <mat-form-field
+                        appearance="outline"
+                        class="language-filter"
+                      >
+                        <mat-label>{{ t("settings.language_filter") }}</mat-label>
+                        <input
+                          matInput
+                          [value]="languageFilters[$index]"
+                          (input)="
+                            languageFilters[$index] =
+                              $any($event.target).value
+                          "
+                        />
+                        <mat-icon matSuffix>search</mat-icon>
+                      </mat-form-field>
+                      <div class="facet-options">
+                        @for (option of filteredLanguageOptionsFor(ruleIndex);
+                        track option.value) {
+                        <mat-checkbox
+                          class="facet-option"
+                          [checked]="option.selected"
+                          (change)="
+                            onChipSelectionChange($event.checked, option)
+                          "
+                        >
+                          {{ option.label }}
+                        </mat-checkbox>
+                        }
+                      </div>
+                    </div>
+                    @if (!ruleHasFilters(rule)) {
+                    <p class="help warning">
+                      {{ t("settings.rule_empty_warning") }}
+                    </p>
+                    }
+                  </mat-card-content>
+                </mat-card>
               }
-            </div>
-            <p class="help">{{ t("settings.unknown_help") }}</p>
-            @if (!collectAll && selectionCount === 0) {
+              <button mat-stroked-button (click)="addRule()">
+                <mat-icon>add</mat-icon>
+                {{ t("settings.add_rule") }}
+              </button>
+              @if (rules.length === 0) {
               <p class="help warning">
-                {{ t("settings.none_selected_warning") }}
+                {{ t("settings.no_rules_warning") }}
               </p>
-            }
-          </section>
+              }
+              <p class="help">{{ t("settings.unknown_help") }}</p>
+            </section>
+          }
           <section class="settings-section">
             <h3>{{ t("settings.existing_torrents") }}</h3>
             <p class="help">{{ t("settings.prune_hint") }}</p>
@@ -55,19 +150,19 @@
             <button
               mat-raised-button
               color="primary"
-              [disabled]="saving"
+              [disabled]="!canSave"
               (click)="save()"
             >
               @if (saving) {
-                <mat-spinner diameter="18" class="button-spinner" />
+              <mat-spinner diameter="18" class="button-spinner" />
               }
               {{ t("settings.save") }}
             </button>
             @if (saved) {
-              <span class="saved-confirmation">
-                <mat-icon>check_circle</mat-icon>
-                {{ t("settings.saved") }}
-              </span>
+            <span class="saved-confirmation">
+              <mat-icon>check_circle</mat-icon>
+              {{ t("settings.saved") }}
+            </span>
             }
           </div>
         }

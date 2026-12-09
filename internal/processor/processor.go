@@ -142,9 +142,9 @@ func (c processor) Process(ctx context.Context, params MessageParams) error {
 			} else {
 				torrentContent := newTorrentContent(torrent, cl)
 
-				if c.settings != nil && !c.settings.AllowsContentType(torrentContent.ContentType) {
-					// The classified content type is not among the categories the user
-					// has chosen to collect. Delete the torrent (blocking the hash so
+				if c.settings != nil && !c.settings.AllowsContent(cl.ContentType, cl.VideoResolution, cl.Languages) {
+					// The classified content does not match any of the configured
+					// collection rules. Delete the torrent (blocking the hash so
 					// that it won't be collected again):
 					for id := range thisDeleteIDs {
 						idsToDelete = append(idsToDelete, id)

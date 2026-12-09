@@ -15,6 +15,18 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol"
 )
 
+type CollectRule struct {
+	ContentTypes []string `json:"contentTypes"`
+	Resolutions  []string `json:"resolutions"`
+	Languages    []string `json:"languages"`
+}
+
+type CollectRuleInput struct {
+	ContentTypes []string `json:"contentTypes"`
+	Resolutions  []string `json:"resolutions"`
+	Languages    []string `json:"languages"`
+}
+
 type ContentTypeAgg struct {
 	Value      *model.ContentType `json:"value,omitempty"`
 	Label      string             `json:"label"`
