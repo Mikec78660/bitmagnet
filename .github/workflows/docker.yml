@@ -1,31 +1,28 @@
-name: Build and publish bitmagnet image
+name: Build and publish bitmagnet OCI image
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  packages: write
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: |
-            ghcr.io/mikec78660/bitmagnet:latest
-            ghcr.io/mikec78660/bitmagnet:${{ github.sha }}
+      - name: Build OCI archive
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq skopeo
+          docker build -t bitmagnet:ci .
+          skopeo copy docker-daemon:bitmagnet:ci oci-archive:bitmagnet_latest.tar
+      - name: Publish rolling release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view rolling >/dev/null 2>&1 || gh release create rolling --title "Rolling OCI image" --notes "Latest bitmagnet OCI archive (bitmagnet_latest.tar) built from main by GitHub Actions." --prerelease
+          gh release upload rolling bitmagnet_latest.tar --clobber
